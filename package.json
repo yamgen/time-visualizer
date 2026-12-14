@@ -1,0 +1,28 @@
+{
+  "name": "kashika-timer",
+  "version": "2.2.5-beta.1",
+  "description": "4色プログレスバーと透過タイマーオーバーレイで残り時間を可視化するWindows向けデスクトップタイマー（Tauri + Win32ネイティブ描画版）",
+  "author": "yamgen",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "tauri dev",
+    "dev:vite": "vite",
+    "build:renderer": "vite build",
+    "build": "npm run build:renderer",
+    "build:tauri": "tauri build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.5.0"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.5.0",
+    "@types/node": "^22.10.0",
+    "typescript": "^5.8.2",
+    "vite": "^6.2.3",
+    "vitest": "^3.1.1"
+  }
+}

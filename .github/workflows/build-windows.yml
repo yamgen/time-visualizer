@@ -1,0 +1,119 @@
+name: Build & Release Windows
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/bin/
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            src-tauri/target/
+          key: ${{ runner.os }}-cargo-${{ hashFiles('src-tauri/Cargo.toml', 'src-tauri/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Typecheck and run frontend & Rust unit tests
+        run: |
+          npm run typecheck
+          npm test
+          cargo test --manifest-path src-tauri/Cargo.toml
+
+      - name: Build Tauri Windows installer & portable exe
+        shell: pwsh
+        run: |
+          npm run build:tauri
+
+          New-Item -ItemType Directory -Force -Path release | Out-Null
+          $version = (Get-Content package.json | ConvertFrom-Json).version
+
+          # Copy standalone portable executable (single native .exe!)
+          $portableSrc = "src-tauri/target/release/kashika-timer.exe"
+          if (-not (Test-Path $portableSrc)) {
+            throw "Portable executable not found at $portableSrc"
+          }
+          Copy-Item $portableSrc "release/kashika-timer-$version-Portable.exe" -Force
+
+          # Copy NSIS installer executable
+          $nsisFiles = @(Get-ChildItem -Path "src-tauri/target/release/bundle/nsis" -Filter "*.exe" -ErrorAction SilentlyContinue)
+          if ($nsisFiles.Count -eq 0) {
+            throw "NSIS installer not found in src-tauri/target/release/bundle/nsis"
+          }
+          Copy-Item $nsisFiles[0].FullName "release/kashika-timer-Setup-$version.exe" -Force
+
+          Get-ChildItem release
+
+      - name: Upload Windows build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: kashika-timer-windows-x64
+          path: |
+            release/*.exe
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $files = @(Get-ChildItem -Path release -Filter "*.exe" | ForEach-Object { $_.FullName })
+          if ($files.Count -eq 0) {
+            throw "No .exe files found in release/"
+          }
+
+          $notes = @"
+          ## 可視化タイマー $tag
+
+          4色プログレスバーと透過タイマーオーバーレイで残り時間を可視化する Windows 向けデスクトップタイマー（Tauri + Win32 ネイティブ描画版）です。
+
+          ### 収録ファイル (Windows x64)
+          - **kashika-timer-Setup-*.exe**: インストーラ版（スタートメニュー／デスクトップショートカット作成対応）
+          - **kashika-timer-*-Portable.exe**: インストール不要の単体ポータブル版
+
+          > **Note**: 未署名ビルドのため、初回起動時に Windows Defender SmartScreen が表示された場合は「詳細情報」→「実行」から起動してください。
+          "@
+
+          $isPrerelease = $tag -match '-'
+
+          $releaseExists = $false
+          gh release view $tag 2>$null
+          if ($LASTEXITCODE -eq 0) { $releaseExists = $true }
+
+          if ($releaseExists) {
+            gh release upload $tag $files --clobber
+          } elseif ($isPrerelease) {
+            gh release create $tag $files --prerelease --title "可視化タイマー $tag" --notes $notes
+          } else {
+            gh release create $tag $files --title "可視化タイマー $tag" --notes $notes
+          }
