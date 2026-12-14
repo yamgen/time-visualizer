@@ -1,6 +1,6 @@
 {
   "name": "kashika-timer",
-  "version": "2.2.5-beta.1",
+  "version": "2.2.5",
   "description": "4色プログレスバーと透過タイマーオーバーレイで残り時間を可視化するWindows向けデスクトップタイマー（Tauri + Win32ネイティブ描画版）",
   "author": "yamgen",
   "license": "MIT",

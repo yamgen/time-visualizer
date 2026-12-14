@@ -1,6 +1,6 @@
 [package]
 name = "kashika-timer"
-version = "2.2.5-beta.1"
+version = "2.2.5"
 description = "可視化タイマー - Native Win32 Overlay + On-Demand Tauri Settings"
 authors = ["yamgen"]
 edition = "2021"

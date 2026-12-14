@@ -1906,7 +1906,7 @@ dependencies = [
 
 [[package]]
 name = "kashika-timer"
-version = "2.2.5-beta.1"
+version = "2.2.5"
 dependencies = [
  "serde",
  "serde_json",

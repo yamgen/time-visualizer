@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "可視化タイマー",
-  "version": "2.2.5-beta.1",
+  "version": "2.2.5",
   "identifier": "com.yamgen.kashika-timer",
   "build": {
     "beforeDevCommand": "npm run dev:vite",
