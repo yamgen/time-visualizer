@@ -45,22 +45,23 @@
 
 ## Windows での開発・ビルド手順
 
-Node.js 22 以上を推奨します。
+Node.js 22 以上および Rust（stable）を推奨します。
 
 ```powershell
 # 依存パッケージのインストール
 npm install
 
-# 開発モードで起動（Vite + Electron）
+# 開発モードで起動（Vite + Tauri）
 npm run dev
 
-# 型チェック・ユニットテスト実行
+# 型チェック・ユニットテスト実行（フロントエンド / Rust）
 npm run typecheck
 npm test
+cargo test --manifest-path src-tauri/Cargo.toml
 
-# Windows 用インストーラ (.exe) およびポータブル版 (.exe) をビルド
-npm run build:win
+# Windows 用インストーラ (.exe) および単体実行ファイル (.exe) をビルド
+npm run build:tauri
 ```
 
-ビルド成果物は `release/` フォルダに出力されます。
-また、GitHub Actions（`.github/workflows/build-windows.yml`）により Windows ランナー上で自動ビルドすることも可能です。
+ビルド成果物は `src-tauri/target/release/kashika-timer.exe`（単体ポータブル実行ファイル）および `src-tauri/target/release/bundle/nsis/`（NSIS インストーラ）に出力されます。
+また、GitHub Actions（`.github/workflows/build-windows.yml`）により Windows ランナー上で自動ビルド・リリースすることも可能です。
